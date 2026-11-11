@@ -1,10 +1,13 @@
-import { TREE, TreeNodeData } from './tree-data';
+import { TREE, TreeNodeData, walkStatuses } from './tree-data';
 
 /** Canvas size in "flow units". The SVG viewBox and node boxes use the same units. */
 export const FLOW_W = 760;
 export const FLOW_H = 520;
 export const NODE_W = 150;
 export const NODE_H = 84;
+
+/** Time per step when the Flow view replays a pass. */
+export const STEP_MS = 420;
 
 /** Center-x and top-y of each node box. */
 const POSITIONS: Record<string, { x: number; y: number }> = {
@@ -50,34 +53,7 @@ export const EDGES: FlowEdge[] = (() => {
   return edges;
 })();
 
-/** Parent of each node ('App' has none). */
-export const PARENT: Record<string, string> = Object.fromEntries(EDGES.map((e) => [e.to, e.from]));
-
-/** Depth-first order: the same order in which Angular checks the templates. */
-export const WALK_ORDER = ['App', 'Root', 'A', 'A1', 'A2', 'B', 'B1', 'B2'];
-
-export type WalkStatus = 'checked' | 'passed' | 'skipped' | 'unreached';
-
-/**
- * What happened to each node in one tick, from the set of checked nodes:
- * - checked:   its template was checked.
- * - passed:    not checked, but Angular went through it to reach a checked child.
- * - skipped:   Angular looked at it (its parent was checked or passed) and did not check it.
- * - unreached: its parent was skipped, so Angular never went down this branch.
- */
-export function walkStatuses(checked: Set<string>): Map<string, WalkStatus> {
-  const children = (n: string) => EDGES.filter((e) => e.from === n).map((e) => e.to);
-  const hasCheckedBelow = (n: string): boolean =>
-    children(n).some((c) => checked.has(c) || hasCheckedBelow(c));
-
-  const result = new Map<string, WalkStatus>();
-  for (const name of WALK_ORDER) {
-    const parent = PARENT[name];
-    const parentStatus = parent ? result.get(parent) : 'checked';
-    if (parentStatus === 'skipped' || parentStatus === 'unreached') result.set(name, 'unreached');
-    else if (checked.has(name)) result.set(name, 'checked');
-    else if (hasCheckedBelow(name)) result.set(name, 'passed');
-    else result.set(name, 'skipped');
-  }
-  return result;
+/** How many steps the Flow view needs to replay this result. */
+export function walkSteps(checked: Set<string>): number {
+  return [...walkStatuses(checked).values()].filter((s) => s !== 'unreached').length;
 }

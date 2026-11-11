@@ -12,29 +12,34 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { ActionId, CdTracker, NodeHandle } from './cd-tracker';
+import { ActionId, StrategyLabel } from './catalog';
+import { CdTracker, NodeHandle } from './cd-tracker';
 import { NativeClick } from './native-click';
 import { TreeNodeData } from './tree-data';
 
-const NODE_TEMPLATE = `
-  <button type="button" class="card" [nativeClick]="runSelected"
-          aria-label="Run the selected action in {{ node().name }}">
-    <!-- The probe: Angular evaluates this binding only when it checks this template. -->
-    <!-- The (cdevent) listener is a normal template event, used by the "Event" action. -->
+/**
+ * The inside of a node card. Shared by the Tree view and the Flow view.
+ * - `trackCheck()` is the probe: Angular evaluates it only when it checks this template.
+ * - `(cdevent)` is a normal template event listener, used by the "Event" action.
+ * - `.status`, `.stale` and `.guess` are filled in by the tracker with direct DOM writes.
+ */
+export const CARD_INNER = `
     <span class="probe" (cdevent)="onEvent()">{{ trackCheck() }}</span>
-
+    <span class="guess" hidden></span>
     <span class="card-head">
       <strong class="name">{{ node().name }}</strong>
       <span class="badge badge-{{ strategy }}">{{ strategy }}</span>
     </span>
-
-    <span class="values">
-      <span class="val"><span class="k">signal</span><b>{{ count() }}</b></span>
-      <span class="val"><span class="k">field</span><b class="field-value">{{ field }}</b></span>
+    <span class="vals">signal <b>{{ count() }}</b> · field <b class="field-value">{{ field }}</b></span>
+    <span class="card-foot">
+      <span class="status"></span>
+      <span class="stale" hidden>⚠ real <b class="stale-real"></b></span>
     </span>
+`;
 
-    <span class="stale" hidden>⚠ stale · real value is <b class="stale-real"></b></span>
-    <span class="status">—</span>
+const TREE_TEMPLATE = `
+  <button type="button" class="card" [nativeClick]="onCardClick" aria-label="Component {{ node().name }}">
+    ${CARD_INNER}
   </button>
 
   @if (node().children.length) {
@@ -47,12 +52,10 @@ const NODE_TEMPLATE = `
   }
 `;
 
-/** Shared logic. The three subclasses below differ ONLY in `changeDetection`. */
+/** Shared logic. The node classes differ ONLY in `changeDetection` (and Tree vs Flow layout). */
 @Directive()
 export abstract class TreeNodeBase implements OnInit, OnDestroy {
   abstract readonly strategy: string;
-  /** Where this node's box is, relative to the host element. */
-  protected readonly cardSelector: string = ':scope > .card';
 
   readonly node = input.required<TreeNodeData>();
 
@@ -71,7 +74,7 @@ export abstract class TreeNodeBase implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.handle = {
       name: this.node().name,
-      card: () => this.host.querySelector(this.cardSelector),
+      card: () => this.host.querySelector(':scope > .card'),
       field: () => this.field,
       run: (action) => this.run(action),
     };
@@ -91,12 +94,13 @@ export abstract class TreeNodeBase implements OnInit, OnDestroy {
   /** Empty on purpose: a template listener firing is enough to mark this view dirty. */
   protected onEvent(): void {}
 
-  protected readonly runSelected = () => this.tracker.runOn(this.node().name);
+  /** Plain DOM click (see NativeClick): what happens depends on Explore vs Lessons. */
+  protected readonly onCardClick = () => this.tracker.cardClicked(this.node().name);
 
   private run(action: ActionId): void {
     switch (action) {
       case 'event':
-        this.host.querySelector(`${this.cardSelector} .probe`)!.dispatchEvent(new CustomEvent('cdevent'));
+        this.host.querySelector(':scope > .card .probe')!.dispatchEvent(new CustomEvent('cdevent'));
         break;
       case 'signal':
         this.count.update((v) => v + 1);
@@ -113,7 +117,7 @@ export abstract class TreeNodeBase implements OnInit, OnDestroy {
 
 @Component({
   selector: 'cd-node-eager',
-  template: NODE_TEMPLATE,
+  template: TREE_TEMPLATE,
   imports: [NgComponentOutlet, NativeClick],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
@@ -123,7 +127,7 @@ export class EagerNode extends TreeNodeBase {
 
 @Component({
   selector: 'cd-node-onpush',
-  template: NODE_TEMPLATE,
+  template: TREE_TEMPLATE,
   imports: [NgComponentOutlet, NativeClick],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -133,7 +137,7 @@ export class OnPushNode extends TreeNodeBase {
 
 @Component({
   selector: 'cd-node-default',
-  template: NODE_TEMPLATE,
+  template: TREE_TEMPLATE,
   imports: [NgComponentOutlet, NativeClick],
   // Deprecated in v22: same enum value (1) as Eager.
   changeDetection: ChangeDetectionStrategy.Default,
@@ -141,3 +145,9 @@ export class OnPushNode extends TreeNodeBase {
 export class DefaultNode extends TreeNodeBase {
   readonly strategy = 'Default';
 }
+
+export const TREE_NODES: Record<StrategyLabel, Type<unknown>> = {
+  Eager: EagerNode,
+  OnPush: OnPushNode,
+  Default: DefaultNode,
+};

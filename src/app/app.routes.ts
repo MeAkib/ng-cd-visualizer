@@ -1,13 +1,8 @@
 import { Routes } from '@angular/router';
-import { TreePage } from './tree-page';
+import { LabPage } from './lab-page';
 
 export const routes: Routes = [
-  { path: '', component: TreePage, title: 'CD Visualizer · Tree' },
-  {
-    path: 'flow',
-    // Lazy loaded: this page's code is downloaded only when you open it.
-    loadComponent: () => import('./flow-page').then((m) => m.FlowPage),
-    title: 'CD Visualizer · Flow',
-  },
+  { path: '', component: LabPage, data: { view: 'tree' }, title: 'Change Detection Lab' },
+  { path: 'flow', component: LabPage, data: { view: 'flow' }, title: 'Change Detection Lab · Flow' },
   { path: '**', redirectTo: '' },
 ];

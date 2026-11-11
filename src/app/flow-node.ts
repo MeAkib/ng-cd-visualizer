@@ -1,30 +1,22 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Directive, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Directive, Type, computed } from '@angular/core';
+import { StrategyLabel } from './catalog';
 import { boxStyle } from './flow-layout';
 import { NativeClick } from './native-click';
-import { TreeNodeBase } from './tree-node';
+import { CARD_INNER, TreeNodeBase } from './tree-node';
 
 /**
- * Same component tree as the Tree view (so change detection is the same),
- * but every box is absolutely positioned on the canvas. Host elements are not
- * positioned, so all boxes are placed relative to the canvas, not to their parent.
+ * Same component tree as the Tree view (so change detection is the same), but every box
+ * is absolutely positioned on the canvas. Host elements are not positioned, so all boxes
+ * are placed relative to the canvas, not to their parent.
  */
 const FLOW_TEMPLATE = `
-  <button type="button" class="fnode" [attr.data-name]="node().name" [nativeClick]="runSelected"
+  <button type="button" class="card fnode" [attr.data-name]="node().name" [nativeClick]="onCardClick"
           [style.left.%]="box().left" [style.top.%]="box().top"
-          aria-label="Run the selected action in {{ node().name }}">
-    <span class="probe" (cdevent)="onEvent()">{{ trackCheck() }}</span>
+          aria-label="Component {{ node().name }}">
     <span class="port port-in"></span>
     <span class="port port-out"></span>
-    <span class="fn-head">
-      <strong>{{ node().name }}</strong>
-      <span class="badge badge-{{ strategy }}">{{ strategy }}</span>
-    </span>
-    <span class="fn-vals">signal <b>{{ count() }}</b> · field <b class="field-value">{{ field }}</b></span>
-    <span class="fn-foot">
-      <span class="fn-status"></span>
-      <span class="stale" hidden>⚠ real <b class="stale-real"></b></span>
-    </span>
+    ${CARD_INNER}
   </button>
 
   @for (child of node().children; track child.name) {
@@ -34,7 +26,6 @@ const FLOW_TEMPLATE = `
 
 @Directive()
 abstract class FlowNodeBase extends TreeNodeBase {
-  protected override readonly cardSelector = ':scope > .fnode';
   protected readonly box = computed(() => boxStyle(this.node().name));
 }
 
@@ -68,3 +59,9 @@ export class FlowOnPushNode extends FlowNodeBase {
 export class FlowDefaultNode extends FlowNodeBase {
   readonly strategy = 'Default';
 }
+
+export const FLOW_NODES: Record<StrategyLabel, Type<unknown>> = {
+  Eager: FlowEagerNode,
+  OnPush: FlowOnPushNode,
+  Default: FlowDefaultNode,
+};
