@@ -8,7 +8,7 @@ export const STRATEGIES: { id: StrategyLabel; code: string; help: string }[] = [
   {
     id: 'Eager',
     code: 'ChangeDetectionStrategy.Eager',
-    help: 'Checked on every full pass, even when nothing in it changed. The old "Default" behavior.',
+    help: 'Checked every time its parent is checked, even when nothing in it changed. The old "Default". (With zone.js that meant after almost any event or timer; zoneless, only when Angular is notified.)',
   },
   {
     id: 'OnPush',

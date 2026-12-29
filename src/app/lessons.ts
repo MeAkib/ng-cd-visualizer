@@ -16,7 +16,7 @@ export const LESSONS: Lesson[] = [
     action: 'event',
     target: 'B1',
     question: 'Every component is Eager. A (click) handler runs inside B1. Which components will Angular check?',
-    takeaway: 'An event starts a full pass from the root. Eager components are checked on every full pass, even when nothing in them changed.',
+    takeaway: 'An event marks its component and all its parents for refresh. When Angular refreshes a component, it also checks its Eager children, even when nothing in them changed. So the whole Eager tree is checked.',
   },
   {
     title: 'Events in OnPush',
@@ -56,7 +56,7 @@ export const LESSONS: Lesson[] = [
     action: 'markForCheck',
     target: 'A2',
     question: 'A2 calls this.cdr.markForCheck(). Which components will be checked?',
-    takeaway: 'markForCheck() marks the component and its parents as dirty and schedules a tick. In OnPush, only that path is checked.',
+    takeaway: 'markForCheck() works like an event: it marks the component and all its parents for refresh and schedules a tick. In OnPush, only that path is checked.',
   },
   {
     title: '"Default" is Eager',

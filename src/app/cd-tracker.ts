@@ -286,11 +286,11 @@ function explain(cause: Cause, strategy: StrategyLabel, ticked: boolean, fixed: 
       break;
     case 'event':
       text = eagerLike
-        ? `The event in ${t} started a full pass from the root. ${strategy} components are checked on every full pass, so all of them were checked.${alias}`
+        ? `The event marked ${t} and its parents (${parents}) for refresh. When Angular refreshes a component, it also checks its ${strategy} children, even if nothing in them changed. So the whole tree was checked.${alias}`
         : `The event marked ${t} and its parents (${parents}) as dirty. OnPush components are checked only when dirty, so the other branches were skipped.`;
       break;
     case 'signal':
-      text = `${t}'s template reads a signal that changed. Angular refreshes only the components that read it, and passes through the parents without checking them${eagerLike ? `, even ${strategy} ones` : ''}.`;
+      text = `${t}'s template reads a signal that changed. Only ${t} is marked for refresh; its parents are only marked to be passed through, so Angular does not check them${eagerLike ? `, even ${strategy} ones` : ''}.`;
       if (eagerLike && kids.length) {
         text += ` Refreshing ${t} checks its subtree, so its ${strategy} children (${kids.join(', ')}) were checked too.`;
       }
@@ -300,7 +300,7 @@ function explain(cause: Cause, strategy: StrategyLabel, ticked: boolean, fixed: 
       break;
     case 'markForCheck':
       text = eagerLike
-        ? `markForCheck() marked ${t} and its parents dirty and started a full pass. ${strategy} components are checked on every full pass, so all were checked.${alias}`
+        ? `markForCheck() marked ${t} and its parents (${parents}) for refresh, like an event does. Refreshing a component also checks its ${strategy} children, so the whole tree was checked.${alias}`
         : `markForCheck() marked ${t} and its parents (${parents}) as dirty. Only those dirty OnPush components were checked.`;
       break;
     default:
